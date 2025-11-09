@@ -1,0 +1,137 @@
+version: '3.8'
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - mosquitto_data:/mosquitto/data
+    configs:
+      - source: mosquitto_conf
+        target: /mosquitto/config/mosquitto.conf
+    networks:
+      - campus-network
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.role == manager]
+
+  influxdb:
+    image: influxdb:2.7
+    ports:
+      - "8086:8086"
+    environment:
+      DOCKER_INFLUXDB_INIT_MODE: setup
+      DOCKER_INFLUXDB_INIT_USERNAME: admin
+      DOCKER_INFLUXDB_INIT_PASSWORD: campus123
+      DOCKER_INFLUXDB_INIT_ORG: smart-campus
+      DOCKER_INFLUXDB_INIT_BUCKET: sensor-data
+      DOCKER_INFLUXDB_INIT_ADMIN_TOKEN: campus-monitoring-token-2024
+    volumes:
+      - influxdb_data:/var/lib/influxdb2
+    networks:
+      - campus-network
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.role == manager]
+
+  node-red:
+    image: nodered/node-red:3.1
+    ports:
+      - "1880:1880"
+    environment:
+      TZ: Asia/Kolkata
+    volumes:
+      - node_red_data:/data
+    networks:
+      - campus-network
+    deploy:
+      replicas: 1
+      placement:
+        constraints: [node.role == manager]
+
+  temperature-service:
+    image: smart-campus/temperature-service:latest
+    environment:
+      MQTT_BROKER: mosquitto
+      MQTT_USERNAME: admin
+      MQTT_PASSWORD: campus123
+    networks:
+      - campus-network
+    deploy:
+      replicas: 2
+
+  air-quality-service:
+    image: smart-campus/air-quality-service:latest
+    environment:
+      MQTT_BROKER: mosquitto
+      MQTT_USERNAME: admin
+      MQTT_PASSWORD: campus123
+    networks:
+      - campus-network
+    deploy:
+      replicas: 2
+
+  humidity-service:
+    image: smart-campus/humidity-service:latest
+    environment:
+      MQTT_BROKER: mosquitto
+      MQTT_USERNAME: admin
+      MQTT_PASSWORD: campus123
+    networks:
+      - campus-network
+    deploy:
+      replicas: 2
+
+  noise-service:
+    image: smart-campus/noise-service:latest
+    environment:
+      MQTT_BROKER: mosquitto
+      MQTT_USERNAME: admin
+      MQTT_PASSWORD: campus123
+    networks:
+      - campus-network
+    deploy:
+      replicas: 2
+
+  dashboard:
+    image: nginx:alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./dashboard:/usr/share/nginx/html
+    networks:
+      - campus-network
+    deploy:
+      replicas: 1
+
+  grafana:
+    image: grafana/grafana:10.2.0
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - grafana_data:/var/lib/grafana
+    networks:
+      - campus-network
+    deploy:
+      replicas: 1
+
+configs:
+  mosquitto_conf:
+    file: ./config/mosquitto.conf
+
+volumes:
+  mosquitto_data:
+  influxdb_data:
+  node_red_data:
+  grafana_data:
+
+networks:
+  campus-network:
+    driver: overlay
+    attachable: true

@@ -1,0 +1,500 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dashboard-config
+  namespace: smart-campus
+data:
+  index.html: |
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>🏫 Smart Campus Monitor</title>
+        <style>
+            * { margin: 0; padding: 0; box-sizing: border-box; }
+            
+            body {
+                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                min-height: 100vh;
+                color: #333;
+            }
+            
+            .header {
+                background: rgba(255, 255, 255, 0.1);
+                backdrop-filter: blur(20px);
+                color: white;
+                padding: 2rem;
+                text-align: center;
+                border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            }
+            
+            .header h1 { 
+                font-size: 2.5rem; 
+                margin-bottom: 0.5rem;
+                text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            }
+            .header p { 
+                opacity: 0.9; 
+                font-size: 1.1rem; 
+                margin-bottom: 1rem;
+            }
+            
+            .status-badge {
+                display: inline-block;
+                padding: 0.5rem 1rem;
+                background: rgba(40, 167, 69, 0.2);
+                border: 1px solid rgba(40, 167, 69, 0.5);
+                border-radius: 25px;
+                font-size: 0.9rem;
+                margin-top: 0.5rem;
+            }
+            
+            .container {
+                max-width: 1200px;
+                margin: 2rem auto;
+                padding: 0 1rem;
+            }
+            
+            .metrics {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+                gap: 1.5rem;
+                margin-bottom: 2rem;
+            }
+            
+            .metric-card {
+                background: rgba(255, 255, 255, 0.95);
+                backdrop-filter: blur(10px);
+                border-radius: 20px;
+                padding: 2rem;
+                box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+                border: 1px solid rgba(255, 255, 255, 0.3);
+                text-align: center;
+                transition: all 0.3s ease;
+                position: relative;
+                overflow: hidden;
+            }
+            
+            .metric-card::before {
+                content: '';
+                position: absolute;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 4px;
+                background: linear-gradient(45deg, #667eea, #764ba2);
+            }
+            
+            .metric-card:hover {
+                transform: translateY(-5px);
+                box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+            }
+            
+            .metric-icon {
+                font-size: 3rem;
+                margin-bottom: 1rem;
+                display: block;
+                filter: drop-shadow(2px 2px 4px rgba(0,0,0,0.1));
+            }
+            
+            .metric-value {
+                font-size: 2.8rem;
+                font-weight: 700;
+                margin-bottom: 0.5rem;
+                background: linear-gradient(45deg, #667eea, #764ba2);
+                -webkit-background-clip: text;
+                -webkit-text-fill-color: transparent;
+                background-clip: text;
+            }
+            
+            .metric-label {
+                color: #666;
+                font-size: 1rem;
+                margin-bottom: 1rem;
+                font-weight: 500;
+            }
+            
+            .metric-trend {
+                font-size: 0.85rem;
+                color: #666;
+                margin-top: 0.5rem;
+            }
+            
+            .trend-up { color: #dc3545; }
+            .trend-down { color: #28a745; }
+            .trend-stable { color: #6c757d; }
+            
+            .status {
+                display: inline-block;
+                padding: 0.5rem 1rem;
+                border-radius: 25px;
+                font-size: 0.875rem;
+                font-weight: 600;
+                text-transform: uppercase;
+                letter-spacing: 0.5px;
+            }
+            
+            .status.normal { background: #d4edda; color: #155724; }
+            .status.warning { background: #fff3cd; color: #856404; }
+            .status.critical { background: #f8d7da; color: #721c24; }
+            
+            .system-info {
+                display: grid;
+                grid-template-columns: 2fr 1fr;
+                gap: 1.5rem;
+                margin-bottom: 2rem;
+            }
+            
+            .info-panel {
+                background: rgba(255, 255, 255, 0.95);
+                backdrop-filter: blur(10px);
+                border-radius: 20px;
+                padding: 2rem;
+                box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+                border: 1px solid rgba(255, 255, 255, 0.3);
+            }
+            
+            .info-panel h2 { 
+                margin-bottom: 1rem; 
+                color: #333;
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+            }
+            
+            .info-grid {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+                gap: 1rem;
+                margin-top: 1rem;
+            }
+            
+            .info-item {
+                background: linear-gradient(135deg, rgba(102, 126, 234, 0.1), rgba(118, 75, 162, 0.1));
+                padding: 1rem;
+                border-radius: 10px;
+                border: 1px solid rgba(102, 126, 234, 0.2);
+            }
+            
+            .info-label {
+                font-size: 0.875rem;
+                color: #666;
+                margin-bottom: 0.25rem;
+            }
+            
+            .info-value {
+                font-size: 1.25rem;
+                font-weight: 600;
+                color: #333;
+            }
+            
+            .building-status {
+                display: grid;
+                gap: 1rem;
+            }
+            
+            .building-item {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 1rem;
+                background: linear-gradient(135deg, rgba(40, 167, 69, 0.1), rgba(25, 135, 84, 0.1));
+                border-radius: 10px;
+                border: 1px solid rgba(40, 167, 69, 0.2);
+            }
+            
+            .building-name {
+                font-weight: 600;
+                color: #333;
+            }
+            
+            .building-sensors {
+                font-size: 0.875rem;
+                color: #28a745;
+                font-weight: 500;
+            }
+            
+            .footer {
+                text-align: center;
+                padding: 2rem;
+                color: rgba(255, 255, 255, 0.8);
+                font-size: 0.875rem;
+            }
+            
+            .footer a {
+                color: rgba(255, 255, 255, 0.9);
+                text-decoration: none;
+                margin: 0 0.5rem;
+                padding: 0.25rem 0.5rem;
+                border-radius: 4px;
+                background: rgba(255, 255, 255, 0.1);
+                transition: background 0.3s ease;
+            }
+            
+            .footer a:hover {
+                background: rgba(255, 255, 255, 0.2);
+            }
+            
+            @keyframes pulse {
+                0%, 100% { opacity: 1; }
+                50% { opacity: 0.7; }
+            }
+            
+            .live-indicator {
+                display: inline-block;
+                width: 8px;
+                height: 8px;
+                background: #28a745;
+                border-radius: 50%;
+                margin-left: 0.5rem;
+                animation: pulse 2s infinite;
+                box-shadow: 0 0 8px rgba(40, 167, 69, 0.6);
+            }
+            
+            @media (max-width: 768px) {
+                .system-info {
+                    grid-template-columns: 1fr;
+                }
+                .metrics {
+                    grid-template-columns: 1fr;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <div class="header">
+            <h1>🏫 Smart Campus Monitor</h1>
+            <p>Real-time Environmental Monitoring System</p>
+            <div class="status-badge">
+                ☁️ Running on Kubernetes Cluster
+                <span class="live-indicator"></span>
+            </div>
+        </div>
+
+        <div class="container">
+            <div class="metrics">
+                <div class="metric-card">
+                    <span class="metric-icon">🌡️</span>
+                    <div class="metric-value" id="tempValue">24.5°C</div>
+                    <div class="metric-label">Average Temperature</div>
+                    <div class="status normal" id="tempStatus">Normal</div>
+                    <div class="metric-trend trend-stable" id="tempTrend">↔️ Stable (±0.2°)</div>
+                </div>
+                
+                <div class="metric-card">
+                    <span class="metric-icon">💨</span>
+                    <div class="metric-value" id="co2Value">450 ppm</div>
+                    <div class="metric-label">CO2 Level</div>
+                    <div class="status normal" id="co2Status">Good</div>
+                    <div class="metric-trend trend-down" id="co2Trend">↓ Decreasing (-12 ppm)</div>
+                </div>
+                
+                <div class="metric-card">
+                    <span class="metric-icon">💧</span>
+                    <div class="metric-value" id="humidityValue">58%</div>
+                    <div class="metric-label">Humidity</div>
+                    <div class="status normal" id="humidityStatus">Normal</div>
+                    <div class="metric-trend trend-up" id="humidityTrend">↑ Rising (+3%)</div>
+                </div>
+                
+                <div class="metric-card">
+                    <span class="metric-icon">🔊</span>
+                    <div class="metric-value" id="noiseValue">42 dB</div>
+                    <div class="metric-label">Noise Level</div>
+                    <div class="status normal" id="noiseStatus">Quiet</div>
+                    <div class="metric-trend trend-stable" id="noiseTrend">↔️ Normal Range</div>
+                </div>
+            </div>
+
+            <div class="system-info">
+                <div class="info-panel">
+                    <h2>📊 System Status</h2>
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <div class="info-label">Active Sensors</div>
+                            <div class="info-value" id="activeSensors">36/36</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Data Points/Min</div>
+                            <div class="info-value" id="dataRate">120</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">System Uptime</div>
+                            <div class="info-value" id="uptime">2h 34m</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Last Update</div>
+                            <div class="info-value" id="lastUpdate">Just now</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Alert Level</div>
+                            <div class="info-value" id="alertLevel">🟢 All Good</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">Memory Usage</div>
+                            <div class="info-value" id="memoryUsage">2.3GB</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="info-panel">
+                    <h2>🏢 Building Status</h2>
+                    <div class="building-status">
+                        <div class="building-item">
+                            <div class="building-name">Engineering Block</div>
+                            <div class="building-sensors">12/12 Online</div>
+                        </div>
+                        <div class="building-item">
+                            <div class="building-name">Library Wing</div>
+                            <div class="building-sensors">12/12 Online</div>
+                        </div>
+                        <div class="building-item">
+                            <div class="building-name">Admin Building</div>
+                            <div class="building-sensors">12/12 Online</div>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #eee;">
+                        <div class="info-label">Next Maintenance</div>
+                        <div class="info-value">Oct 15, 2025</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>Smart Campus Environmental Monitoring System | Powered by Kubernetes & Node-RED</p>
+            <p>
+                <a href="http://localhost:1880" target="_blank">🧠 Node-RED</a>
+                <a href="http://localhost:8086" target="_blank">💾 InfluxDB</a>
+                <a href="http://localhost:3000" target="_blank">📊 Grafana</a>
+            </p>
+        </div>
+
+        <script>
+            // Enhanced real-time simulation
+            let startTime = Date.now();
+            let dataPoints = 0;
+            
+            function updateMetrics() {
+                // Generate realistic sensor data
+                const temp = 22 + Math.random() * 8;
+                const co2 = 380 + Math.random() * 620;
+                const humidity = 45 + Math.random() * 30;
+                const noise = 35 + Math.random() * 25;
+                
+                // Update main metrics
+                document.getElementById('tempValue').textContent = temp.toFixed(1) + '°C';
+                document.getElementById('co2Value').textContent = Math.round(co2) + ' ppm';
+                document.getElementById('humidityValue').textContent = Math.round(humidity) + '%';
+                document.getElementById('noiseValue').textContent = Math.round(noise) + ' dB';
+                
+                // Update status indicators
+                updateStatus('tempStatus', temp, 28, 30);
+                updateStatus('co2Status', co2, 800, 1200);
+                updateStatus('humidityStatus', humidity, 70, 85);
+                updateStatus('noiseStatus', noise, 60, 75);
+                
+                // Update trends (simulated)
+                updateTrend('tempTrend', Math.random() - 0.5);
+                updateTrend('co2Trend', Math.random() - 0.6);
+                updateTrend('humidityTrend', Math.random() - 0.4);
+                updateTrend('noiseTrend', Math.random() - 0.5);
+                
+                // Update system info
+                const uptime = Math.floor((Date.now() - startTime) / 60000);
+                document.getElementById('uptime').textContent = uptime + 'm';
+                document.getElementById('lastUpdate').textContent = 'Just now';
+                document.getElementById('dataRate').textContent = Math.round(100 + Math.random() * 40);
+                
+                dataPoints += 4; // 4 sensor types
+                
+                // Update alert level
+                const maxTemp = Math.max(temp, 25);
+                const maxCo2 = Math.max(co2, 400);
+                if (maxTemp > 30 || maxCo2 > 1000) {
+                    document.getElementById('alertLevel').textContent = '🟡 Warning';
+                } else if (maxTemp > 32 || maxCo2 > 1500) {
+                    document.getElementById('alertLevel').textContent = '🔴 Alert';
+                } else {
+                    document.getElementById('alertLevel').textContent = '🟢 All Good';
+                }
+            }
+            
+            function updateStatus(elementId, value, warningLevel, criticalLevel) {
+                const element = document.getElementById(elementId);
+                if (value > criticalLevel) {
+                    element.textContent = 'Critical';
+                    element.className = 'status critical';
+                } else if (value > warningLevel) {
+                    element.textContent = 'Warning';
+                    element.className = 'status warning';
+                } else {
+                    element.textContent = 'Normal';
+                    element.className = 'status normal';
+                }
+            }
+            
+            function updateTrend(elementId, change) {
+                const element = document.getElementById(elementId);
+                if (Math.abs(change) < 0.2) {
+                    element.innerHTML = '↔️ Stable';
+                    element.className = 'metric-trend trend-stable';
+                } else if (change > 0) {
+                    element.innerHTML = '↗️ Rising';
+                    element.className = 'metric-trend trend-up';
+                } else {
+                    element.innerHTML = '↘️ Falling';
+                    element.className = 'metric-trend trend-down';
+                }
+            }
+            
+            // Update every 3 seconds
+            setInterval(updateMetrics, 3000);
+            updateMetrics();
+        </script>
+    </body>
+    </html>
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dashboard
+  namespace: smart-campus
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: dashboard
+  template:
+    metadata:
+      labels:
+        app: dashboard
+    spec:
+      containers:
+      - name: dashboard
+        image: nginx:alpine
+        ports:
+        - containerPort: 80
+        volumeMounts:
+        - name: dashboard-files
+          mountPath: /usr/share/nginx/html
+      volumes:
+      - name: dashboard-files
+        configMap:
+          name: dashboard-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dashboard-service
+  namespace: smart-campus
+spec:
+  type: LoadBalancer
+  selector:
+    app: dashboard
+  ports:
+  - port: 8080
+    targetPort: 80

@@ -1,0 +1,148 @@
+
+
+services:
+  # MQTT Broker - Native ARM64
+  mosquitto:
+    image: eclipse-mosquitto:2.0
+    container_name: campus-mqtt-broker
+    ports:
+      - "1883:1883"
+      - "9001:9001"
+    volumes:
+      - ./config/mosquitto.conf:/mosquitto/config/mosquitto.conf
+      - mosquitto_data:/mosquitto/data
+      - mosquitto_logs:/mosquitto/log
+    networks:
+      - campus-network
+    restart: unless-stopped
+
+  # InfluxDB - Native ARM64
+  influxdb:
+    image: influxdb:2.7
+    container_name: campus-influxdb
+    ports:
+      - "8086:8086"
+    environment:
+      - DOCKER_INFLUXDB_INIT_MODE=setup
+      - DOCKER_INFLUXDB_INIT_USERNAME=admin
+      - DOCKER_INFLUXDB_INIT_PASSWORD=campus123
+      - DOCKER_INFLUXDB_INIT_ORG=smart-campus
+      - DOCKER_INFLUXDB_INIT_BUCKET=sensor-data
+      - DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=campus-monitoring-token-2024
+    volumes:
+      - influxdb_data:/var/lib/influxdb2
+    networks:
+      - campus-network
+    restart: unless-stopped
+
+  # Node-RED - Native ARM64
+  node-red:
+    image: nodered/node-red:3.1
+    container_name: campus-node-red
+    ports:
+      - "1880:1880"
+    environment:
+      - TZ=Asia/Kolkata
+    volumes:
+      - node_red_data:/data
+      - ./node-red/flows.json:/data/flows.json
+      - ./node-red/package.json:/data/package.json
+    networks:
+      - campus-network
+    depends_on:
+      - mosquitto
+      - influxdb
+    restart: unless-stopped
+    user: "0"
+
+  # Sensor Services
+  temperature-service:
+    build: ./sensor-services/temperature-service
+    container_name: campus-temp-sensor
+    environment:
+      - MQTT_BROKER=mosquitto
+      - MQTT_USERNAME=admin
+      - MQTT_PASSWORD=campus123
+    networks:
+      - campus-network
+    depends_on:
+      - mosquitto
+    restart: unless-stopped
+
+  air-quality-service:
+    build: ./sensor-services/air-quality-service
+    container_name: campus-airquality-sensor
+    environment:
+      - MQTT_BROKER=mosquitto
+      - MQTT_USERNAME=admin
+      - MQTT_PASSWORD=campus123
+    networks:
+      - campus-network
+    depends_on:
+      - mosquitto
+    restart: unless-stopped
+
+  humidity-service:
+    build: ./sensor-services/humidity-service
+    container_name: campus-humidity-sensor
+    environment:
+      - MQTT_BROKER=mosquitto
+      - MQTT_USERNAME=admin
+      - MQTT_PASSWORD=campus123
+    networks:
+      - campus-network
+    depends_on:
+      - mosquitto
+    restart: unless-stopped
+
+  noise-service:
+    build: ./sensor-services/noise-service
+    container_name: campus-noise-sensor
+    environment:
+      - MQTT_BROKER=mosquitto
+      - MQTT_USERNAME=admin
+      - MQTT_PASSWORD=campus123
+    networks:
+      - campus-network
+    depends_on:
+      - mosquitto
+    restart: unless-stopped
+
+  # Web Dashboard
+  dashboard:
+    image: nginx:alpine
+    container_name: campus-dashboard
+    ports:
+      - "8080:80"
+    volumes:
+      - ./dashboard:/usr/share/nginx/html
+    networks:
+      - campus-network
+    restart: unless-stopped
+
+  # Grafana for Advanced Analytics
+  grafana:
+    image: grafana/grafana:10.2.0
+    container_name: campus-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - grafana_data:/var/lib/grafana
+    networks:
+      - campus-network
+    depends_on:
+      - influxdb
+    restart: unless-stopped
+
+networks:
+  campus-network:
+    driver: bridge
+
+volumes:
+  mosquitto_data:
+  mosquitto_logs:
+  influxdb_data:
+  node_red_data:
+  grafana_data:

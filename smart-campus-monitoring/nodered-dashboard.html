@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Node-RED - Smart Campus Workflow</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #1a1a2e;
+            color: #eee;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: #16213e;
+            padding: 1rem;
+            border-bottom: 2px solid #e94560;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h1 {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.5rem;
+        }
+
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            background: #0f0;
+            border-radius: 50%;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .container {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 250px;
+            background: #0f3460;
+            border-right: 1px solid #444;
+            padding: 1rem;
+            overflow-y: auto;
+        }
+
+        .sidebar-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .sidebar-title {
+            color: #e94560;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+        }
+
+        .node-button {
+            width: 100%;
+            padding: 0.75rem;
+            margin: 0.5rem 0;
+            background: #1a5f7a;
+            border: 1px solid #0f9;
+            border-radius: 5px;
+            color: #eee;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.3s;
+        }
+
+        .node-button:hover {
+            background: #0f9;
+            color: #000;
+            transform: translateX(5px);
+        }
+
+        .canvas {
+            flex: 1;
+            background: linear-gradient(45deg, #1a1a2e 0%, #16213e 100%);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .workflow {
+            display: flex;
+            align-items: center;
+            gap: 3rem;
+            padding: 2rem;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            border: 2px dashed #0f9;
+        }
+
+        .flow-node {
+            background: linear-gradient(135deg, #1a5f7a 0%, #0f3460 100%);
+            border: 2px solid #0f9;
+            border-radius: 10px;
+            padding: 1.5rem;
+            min-width: 150px;
+            text-align: center;
+            box-shadow: 0 0 20px rgba(0, 255, 153, 0.3);
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.8);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .flow-node-title {
+            font-weight: 700;
+            color: #0f9;
+            margin-bottom: 0.5rem;
+            font-size: 0.95rem;
+        }
+
+        .flow-node-desc {
+            font-size: 0.8rem;
+            color: #aaa;
+        }
+
+        .flow-node-icon {
+            font-size: 2rem;
+            margin: 0.5rem 0;
+            color: #0f9;
+        }
+
+        .arrow {
+            font-size: 2rem;
+            color: #0f9;
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .info-panel {
+            width: 300px;
+            background: #0f3460;
+            border-left: 1px solid #444;
+            padding: 1.5rem;
+            overflow-y: auto;
+        }
+
+        .info-title {
+            color: #0f9;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            font-size: 0.95rem;
+        }
+
+        .info-item {
+            background: #16213e;
+            padding: 0.75rem;
+            border-radius: 5px;
+            margin-bottom: 0.75rem;
+            border-left: 3px solid #0f9;
+            font-size: 0.85rem;
+        }
+
+        .info-label {
+            color: #0f9;
+            font-weight: 600;
+        }
+
+        .info-value {
+            color: #aaa;
+            margin-top: 0.25rem;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem;
+            margin-top: 1rem;
+        }
+
+        .stat-box {
+            background: #16213e;
+            padding: 0.75rem;
+            border-radius: 5px;
+            text-align: center;
+            border: 1px solid #0f9;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            color: #0f9;
+            font-weight: 700;
+        }
+
+        .stat-label {
+            font-size: 0.7rem;
+            color: #aaa;
+            margin-top: 0.25rem;
+        }
+
+        .footer {
+            background: #16213e;
+            border-top: 1px solid #444;
+            padding: 0.75rem 1rem;
+            font-size: 0.8rem;
+            color: #aaa;
+            text-align: center;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #0f3460;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #0f9;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #0fc;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>
+            <i class="fas fa-project-diagram"></i> Node-RED
+        </h1>
+        <div class="status">
+            <span class="status-dot"></span>
+            <span>Smart Campus Workflow</span>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-section">
+                <div class="sidebar-title">Input Nodes</div>
+                <button class="node-button">📡 MQTT In</button>
+                <button class="node-button">📨 HTTP Request</button>
+                <button class="node-button">⏱️ Inject</button>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="sidebar-title">Processing</div>
+                <button class="node-button">🧠 Function</button>
+                <button class="node-button">🔀 Switch</button>
+                <button class="node-button">📊 Split</button>
+                <button class="node-button">🔗 Join</button>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="sidebar-title">Output Nodes</div>
+                <button class="node-button">📤 MQTT Out</button>
+                <button class="node-button">💾 InfluxDB</button>
+                <button class="node-button">🔔 Notification</button>
+                <button class="node-button">📧 Email</button>
+            </div>
+        </div>
+
+        <!-- Canvas -->
+        <div class="canvas">
+            <div class="workflow">
+                <!-- MQTT Input -->
+                <div class="flow-node">
+                    <div class="flow-node-icon">📡</div>
+                    <div class="flow-node-title">MQTT Subscribe</div>
+                    <div class="flow-node-desc">campus/#</div>
+                </div>
+
+                <div class="arrow">→</div>
+
+                <!-- Parse -->
+                <div class="flow-node">
+                    <div class="flow-node-icon">🧠</div>
+                    <div class="flow-node-title">Parse JSON</div>
+                    <div class="flow-node-desc">Extract Data</div>
+                </div>
+
+                <div class="arrow">→</div>
+
+                <!-- Alert Check -->
+                <div class="flow-node">
+                    <div class="flow-node-icon">⚠️</div>
+                    <div class="flow-node-title">Alert Check</div>
+                    <div class="flow-node-desc">Thresholds</div>
+                </div>
+
+                <div class="arrow">→</div>
+
+                <!-- Split to Storage & Alert -->
+                <div style="display: flex; flex-direction: column; gap: 1rem;">
+                    <div class="flow-node">
+                        <div class="flow-node-icon">💾</div>
+                        <div class="flow-node-title">InfluxDB</div>
+                        <div class="flow-node-desc">Store Data</div>
+                    </div>
+                    <div class="flow-node">
+                        <div class="flow-node-icon">🔔</div>
+                        <div class="flow-node-title">Notifications</div>
+                        <div class="flow-node-desc">Alert Users</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Info Panel -->
+        <div class="info-panel">
+            <div class="info-title">📊 Workflow Status</div>
+
+            <div class="info-item">
+                <div class="info-label">Status</div>
+                <div class="info-value" style="color: #0f9;">✓ Running</div>
+            </div>
+
+            <div class="info-item">
+                <div class="info-label">MQTT Broker</div>
+                <div class="info-value">mosquitto:1883</div>
+            </div>
+
+            <div class="info-item">
+                <div class="info-label">InfluxDB</div>
+                <div class="info-value">influxdb:8086</div>
+            </div>
+
+            <div class="info-item">
+                <div class="info-label">Messages/sec</div>
+                <div class="info-value" id="msg-rate">48</div>
+            </div>
+
+            <div class="stats">
+                <div class="stat-box">
+                    <div class="stat-value" id="uptime">99.9</div>
+                    <div class="stat-label">Uptime %</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value" id="latency">110</div>
+                    <div class="stat-label">Latency (ms)</div>
+                </div>
+            </div>
+
+            <div class="info-title" style="margin-top: 2rem;">🎯 Active Flows</div>
+
+            <div class="info-item">
+                <div class="info-label">Data Ingestion</div>
+                <div class="info-value">✓ Active</div>
+            </div>
+
+            <div class="info-item">
+                <div class="info-label">Alert Processing</div>
+                <div class="info-value">✓ Active</div>
+            </div>
+
+            <div class="info-item">
+                <div class="info-label">Data Storage</div>
+                <div class="info-value">✓ Active</div>
+            </div>
+
+            <div class="info-item">
+                <div class="info-label">Dashboard Update</div>
+                <div class="info-value">✓ Active</div>
+            </div>
+
+            <div class="info-title" style="margin-top: 2rem;">📈 Performance</div>
+
+            <div class="stats">
+                <div class="stat-box">
+                    <div class="stat-value">500+</div>
+                    <div class="stat-label">Capacity</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-value">0%</div>
+                    <div class="stat-label">Loss</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        Node-RED v3.1 | Smart Campus Monitoring | Last Updated: <span id="update-time">just now</span>
+    </div>
+
+    <script>
+        // Update timestamp
+        function updateTime() {
+            const now = new Date();
+            document.getElementById('update-time').textContent = now.toLocaleTimeString();
+        }
+
+        // Simulate live metrics
+        function updateMetrics() {
+            document.getElementById('msg-rate').textContent = Math.round(40 + Math.random() * 20);
+            document.getElementById('uptime').textContent = (99 + Math.random()).toFixed(1);
+            document.getElementById('latency').textContent = Math.round(100 + Math.random() * 50);
+        }
+
+        updateTime();
+        updateMetrics();
+
+        setInterval(() => {
+            updateTime();
+            updateMetrics();
+        }, 3000);
+    </script>
+</body>
+</html>

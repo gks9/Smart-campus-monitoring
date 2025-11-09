@@ -1,0 +1,9 @@
+[
+  {
+    "id": "main-flow",
+    "type": "tab",
+    "label": "Campus Monitoring",
+    "disabled": false,
+    "info": "Main flow for smart campus environmental monitoring system"
+  }
+]

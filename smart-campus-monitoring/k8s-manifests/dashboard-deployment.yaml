@@ -1,0 +1,90 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dashboard-config
+  namespace: smart-campus
+data:
+  index.html: |
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>🏫 Smart Campus Monitor</title>
+        <style>
+            body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif; margin: 0; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; }
+            .header { background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(20px); color: white; padding: 2rem; text-align: center; }
+            .container { max-width: 1200px; margin: 2rem auto; padding: 0 1rem; }
+            .metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; }
+            .metric-card { background: rgba(255, 255, 255, 0.95); border-radius: 20px; padding: 2rem; text-align: center; }
+            .metric-value { font-size: 2.8rem; font-weight: 700; margin-bottom: 0.5rem; }
+        </style>
+    </head>
+    <body>
+        <div class="header">
+            <h1>🏫 Smart Campus Monitor (Kubernetes)</h1>
+            <p>Running on Local Cloud Infrastructure</p>
+        </div>
+        <div class="container">
+            <div class="metrics">
+                <div class="metric-card">
+                    <div class="metric-value">24.5°C</div>
+                    <div>Temperature</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">450 ppm</div>
+                    <div>CO2 Level</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">58%</div>
+                    <div>Humidity</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-value">42 dB</div>
+                    <div>Noise Level</div>
+                </div>
+            </div>
+        </div>
+    </body>
+    </html>
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dashboard
+  namespace: smart-campus
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: dashboard
+  template:
+    metadata:
+      labels:
+        app: dashboard
+    spec:
+      containers:
+      - name: dashboard
+        image: nginx:alpine
+        ports:
+        - containerPort: 80
+        volumeMounts:
+        - name: dashboard-files
+          mountPath: /usr/share/nginx/html
+      volumes:
+      - name: dashboard-files
+        configMap:
+          name: dashboard-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dashboard-service
+  namespace: smart-campus
+spec:
+  type: LoadBalancer
+  selector:
+    app: dashboard
+  ports:
+  - port: 8080
+    targetPort: 80

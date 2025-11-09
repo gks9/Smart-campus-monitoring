@@ -1,0 +1,13 @@
+{
+  "name": "air-quality-sensor-service",
+  "version": "1.0.0",
+  "description": "Temperature monitoring microservice",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js"
+  },
+  "dependencies": {
+    "mqtt": "^5.3.0",
+    "uuid": "^9.0.1"
+  }
+}
